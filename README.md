@@ -55,28 +55,48 @@ Vulkan 1.4, on top of the Adreno 732 WDDM KMD:
 - **`Makefile`**: builds the ARM64X hybrid (`adreno740_d3d11umd.dll`) and x86 WOW64
   (`adreno740_d3d11umd_x86.dll`) UMDs.
 
+## Pinned upstream dependencies
+
+| Dependency | Repository / ref | Used for |
+|---|---|---|
+| DXVK WDDM UMD | [`anonymix007/dxvk`](https://github.com/anonymix007/dxvk) branch `umd`, commit `086cea5b0008506d2c0779722f088998b0f00982` (2026-11-14) | D3D11→Vulkan translation layer compiled into the UMD |
+| Mesa Turnip | [`SharkyWoA/Adreno740-UMD-Mesa`](https://github.com/SharkyWoA/Adreno740-UMD-Mesa) v1.5.3 (ARM64X `vulkan_freedreno.dll`) | Vulkan driver the UMD targets at runtime |
+| WDK / SDK | Windows SDK/WDK `10.0.26100` Include tree (public) | DDI headers |
+| llvm-mingw | `20261117` or newer (UCRT, x86_64 host, `aarch64` + `i686` targets) | cross compiler + bundled busybox make/sh |
+
+The pin above is the DXVK revision this UMD was built and validated against on the Pad 7.
+`apply_dxvk_adreno740.py` applies the Adreno-specific patches (YCbCr P010/P016 video processor,
+external KMD image import, Turnip tiler-mode default, dxbc-spv `eMinF10` fix) to that tree.
+
 ## Building on Windows x64
 
-Toolchain: `llvm-mingw` (clang with `aarch64-w64-mingw32` and `i686-w64-mingw32` targets), WDK/SDK
-`10.0.26100`, Python 3, a host `glslangValidator` (or pre-generated shader headers).
+One-shot build (applies the DXVK patches, then builds the ARM64X and x86 UMDs):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build_umd.ps1 `
+    -DxvkPath C:\src\dxvk-umd `
+    -WdkInc 'C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0' `
+    -LlvmMingwBin C:\llvm-mingw\bin `
+    -Glslang C:\llvm-mingw\bin\glslangValidator.exe
+```
+
+Outputs (see `-OutDir`, default `out/`):
+
+| Artifact | Notes |
+|---|---|
+| `out/dist/adreno740_d3d11umd.dll` | ARM64X hybrid (`0xA64E`); **required** for x64-emulated apps |
+| `out/dist/adreno740_d3d11umd_x86.dll` | x86 WOW64 UMD |
+
+Use `-DryRun` to print the exact make command lines, `-SkipPatch` if the DXVK tree is already patched.
+
+Manual equivalent (same flags the script uses):
 
 ```bash
-# 1) DXVK source tree used by the UMD (DXVK WDDM UMD branch)
-#    github.com/anonymix007/dxvk (branch umd)
 python apply_dxvk_adreno740.py /path/to/dxvk-umd
-
-# 2) ARM64X hybrid (required for both native ARM64 and x64-emulated apps)
-make BUILD_DIR=build-a64x \
-     DXVK_PATH=/path/to/dxvk-umd \
-     WDK_INC=/path/to/WindowsKits/10/Include/10.0.26100.0 \
-     GLSLANG=glslangValidator PYTHON=python3 \
-     EXTRA_FLAGS=-marm64x -j8
-# -> build-a64x/dist/adreno740_d3d11umd.dll  (run llvm-readobj: machine = 0xA64E / ARM64X)
-
-# 3) x86 WOW64 UMD
-make BUILD_DIR=build-x86 PREFIX=i686-w64-mingw32 \
-     UMD_NAME=adreno740_d3d11umd_x86 DEF_FILE=adreno740_d3d11umd_x86.def \
-     DXVK_PATH=/path/to/dxvk-umd WDK_INC=... GLSLANG=... PYTHON=python3 \
+make BUILD_DIR=out/build-arm64x DXVK_PATH=/path/to/dxvk-umd WDK_INC=/path/to/sdk/Include/10.0.26100.0 \
+     GLSLANG=glslangValidator PYTHON=python3 EXTRA_FLAGS=-marm64x -j8
+make BUILD_DIR=out/build-x86 PREFIX=i686-w64-mingw32 UMD_NAME=adreno740_d3d11umd_x86 \
+     DEF_FILE=adreno740_d3d11umd_x86.def DXVK_PATH=/path/to/dxvk-umd WDK_INC=... GLSLANG=... PYTHON=python3 \
      EXTRA_LDFLAGS=-Wl,--kill-at -j8
 ```
 
