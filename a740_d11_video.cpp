@@ -270,10 +270,16 @@ static VOID APIENTRY Video_GetDecoderConfig(
     uint32_t codec = A740_IRIS_CODEC_H264;
     if (pDesc)
         (void)a740_d11_video_profile_to_codec(&pDesc->Guid, &codec, NULL);
-    /* Microsoft DXVA spec: VP9 & AV1 require ConfigBitstreamRaw = 1 (complete frame
-     * bitstream); H.264 & HEVC short-format VLD use ConfigBitstreamRaw = 2. */
+    /* Microsoft DXVA spec: H.264 short-format VLD may report ConfigBitstreamRaw = 2
+     * (FFmpeg accepts 2 for H.264 only). HEVC/VP9/AV1 must report 1 (complete-frame
+     * bitstream mode): both FFmpeg (dxva_get_decoder_configuration) and VLC reject
+     * a HEVC config with ConfigBitstreamRaw=2 and fail with
+     * "No valid decoder configuration available" / "Failed to find a supported
+     * decoder configuration", which forced all HEVC playback onto software decode.
+     * The actual submitted buffers are identical (PICTURE_PARAMETERS + optional QM +
+     * BITSTREAM + SLICE_CONTROL), so this only fixes decoder acceptance. */
     pConfig->ConfigBitstreamRaw =
-        (codec == A740_IRIS_CODEC_VP9 || codec == A740_IRIS_CODEC_AV1) ? 1u : 2u;
+        (codec == A740_IRIS_CODEC_H264) ? 2u : 1u;
     pConfig->ConfigMinRenderTargetBuffCount = 4u;
 }
 
