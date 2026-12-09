@@ -22,7 +22,7 @@ param(
     [switch]$SkipPatch,
     [switch]$DryRun
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 $Repo = Split-Path -Parent $PSScriptRoot
 if (-not $OutDir) { $OutDir = Join-Path $Repo 'out' }
 
@@ -39,6 +39,11 @@ foreach ($c in $candidates) {
 }
 if (-not $TC -and -not $DryRun) { throw 'llvm-mingw not found. Pass -LlvmMingwBin <path to bin> or set LLVM_MINGW_BIN.' }
 $env:PATH = "$TC;$env:PATH"
+function Norm([string]$p) { if (-not $p) { return $p }; return ($p -replace '\\','/') }
+$DxvkPath = Norm $DxvkPath
+$WdkInc = Norm $WdkInc
+$Glslang = Norm $Glslang
+$Python = Norm $Python
 $busybox = Join-Path (Split-Path $TC -Parent) 'busybox\bin'
 if (Test-Path (Join-Path $busybox 'make.exe')) { $env:PATH = "$busybox;$env:PATH" }
 if (-not (Get-Command $Make -ErrorAction SilentlyContinue)) { throw "make not found on PATH (llvm-mingw bundled busybox is used automatically when present)" }
@@ -62,7 +67,7 @@ if (-not $SkipPatch) {
 $buildA64X = Join-Path $OutDir 'build-arm64x'
 $buildX86 = Join-Path $OutDir 'build-x86'
 $common = @(
-    "BUILD_DIR=$buildA64X",
+    "BUILD_DIR=$(Norm $buildA64X)",
     "DXVK_PATH=$DxvkPath",
     "WDK_INC=$WdkInc",
     "GLSLANG=$Glslang",
@@ -71,7 +76,7 @@ $common = @(
 Invoke-Step 'ARM64X UMD' $Make ($common + @("EXTRA_FLAGS=-marm64x", "-j$Jobs")) $Repo
 
 $commonX86 = @(
-    "BUILD_DIR=$buildX86",
+    "BUILD_DIR=$(Norm $buildX86)",
     "DXVK_PATH=$DxvkPath",
     "WDK_INC=$WdkInc",
     "GLSLANG=$Glslang",
