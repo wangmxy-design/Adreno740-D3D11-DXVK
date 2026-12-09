@@ -14,11 +14,11 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName",      "SharkyWoA / Qualcomm"
-            VALUE "FileDescription",  "Adreno 740 D3D11 User Mode Driver (DXVK/Turnip)"
+            VALUE "FileDescription",  "Adreno 732 (UKE) D3D11 User Mode Driver (DXVK/Turnip)"
             VALUE "FileVersion",      "31.0.128.0"
             VALUE "InternalName",     "adreno740_d3d11umd"
             VALUE "OriginalFilename", "adreno740_d3d11umd.dll"
-            VALUE "ProductName",      "Adreno 740 Graphics Driver"
+            VALUE "ProductName",      "Xiaomi Pad 7 Adreno 732 Graphics Driver"
             VALUE "ProductVersion",   "31.0.128.0"
         END
     END

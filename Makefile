@@ -1,4 +1,4 @@
-# Adreno 740 Global Pure-DXVK WDDM D3D11 UMD Build
+# Adreno 732 (UKE / SM7675) Pure-DXVK WDDM D3D11 UMD Build
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Supports BOTH:
